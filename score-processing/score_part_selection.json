@@ -1,0 +1,115 @@
+{
+  "1st-movement-piano-concerto-op54-robert-schumann.mxl": {
+    "parts": [
+      8
+    ],
+    "status": "confirmed_by_part_label",
+    "reason": "P8 is the piano part; orchestral parts excluded"
+  },
+  "24-preludes-op28-n4-frederic-chopin.mxl": {
+    "parts": [
+      1
+    ],
+    "status": "confirmed",
+    "reason": "automatic: one part"
+  },
+  "Schubert — Ständchen, D. 957 No. 4.mxl": {
+    "parts": [
+      1
+    ],
+    "status": "confirmed",
+    "reason": "automatic: one part"
+  },
+  "barcarolle-opus-60-in-f-major.mxl": {
+    "parts": [
+      1
+    ],
+    "status": "confirmed",
+    "reason": "automatic: one part"
+  },
+  "chopin-ballade-no-1-in-g-minor-op-23.mxl": {
+    "parts": [
+      1,
+      2
+    ],
+    "status": "selected",
+    "reason": "Retain both parts of this solo-piano score, including the three notes in P2."
+  },
+  "debussy-fille-aux-cheveux-de-lin.mxl": {
+    "parts": [
+      1
+    ],
+    "status": "confirmed",
+    "reason": "automatic: one part"
+  },
+  "debussy-voiles.mxl": {
+    "parts": [
+      1
+    ],
+    "status": "confirmed",
+    "reason": "automatic: one part"
+  },
+  "etude-s-1413-in-g-minor-la-campanella-liszt.mxl": {
+    "parts": [
+      1
+    ],
+    "status": "confirmed",
+    "reason": "automatic: one part"
+  },
+  "moment-musicaux-op-94-no-2-in-a-flat-major-franz-schubert.mxl": {
+    "parts": [
+      1
+    ],
+    "status": "confirmed",
+    "reason": "automatic: one part"
+  },
+  "mozart_piano_concerto_17_453_1_(nc)fisher.mid": {
+    "parts": [
+      1,
+      2
+    ],
+    "status": "supported_by_midi_metadata",
+    "reason": "Raw MIDI tracks 1+2 have piano programs and late solo entrance; string tracks 3+4 excluded"
+  },
+  "rach_prelude.mxl": {
+    "parts": [
+      1
+    ],
+    "status": "confirmed",
+    "reason": "automatic: one part"
+  },
+  "haydn_hob_xvi_24_mv1.mid": {
+    "parts": [
+      1,
+      2,
+      3,
+      4
+    ],
+    "status": "confirmed",
+    "reason": "All four piano parts retained."
+  },
+  "haydn_hob_xvi_24_mv23.mid": {
+    "parts": [
+      1,
+      2,
+      3,
+      4
+    ],
+    "status": "confirmed",
+    "reason": "All four piano parts retained."
+  },
+  "sonate-no-31-1st-movement.mxl": {
+    "parts": [
+      1
+    ],
+    "status": "confirmed",
+    "reason": "automatic: one part"
+  },
+  "sonate-no-8pathetique-1st-movement.mxl": {
+    "parts": [
+      1
+    ],
+    "status": "confirmed",
+    "reason": "automatic: one part"
+  }
+}

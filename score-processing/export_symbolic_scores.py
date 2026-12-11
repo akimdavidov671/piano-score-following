@@ -219,9 +219,23 @@ def main(argv=None):
                 manifest_rows.append((source, variant, entry, input_csv, output_csv))
         if len(manifest_rows) != len(set((s, v) for s, v, *_ in manifest_rows)):
             raise ValueError("Duplicate source/variant in state summaries")
-        if len(manifest_rows) != 20:
-            raise ValueError(f"Expected 16 original + 4 adjusted scores (20 total), "
-                             f"found {len(manifest_rows)}. Check your Step 2.3 summaries")
+        # Validate coverage by source, not a hardcoded collection size.
+        original_sources = [source for source, variant, *_ in manifest_rows
+                            if variant == "original"]
+        adjusted_sources = [source for source, variant, *_ in manifest_rows
+                            if variant != "original"]
+        expected_adjusted = {source for source in original_sources
+                             if Path(source).suffix.lower() in {".mid", ".midi"}}
+        if (len(adjusted_sources) != len(set(adjusted_sources))
+                or set(adjusted_sources) != expected_adjusted):
+            raise ValueError(
+                "Expected exactly one adjusted representation per original MIDI score; "
+                f"missing={sorted(expected_adjusted - set(adjusted_sources))}, "
+                f"unexpected={sorted(set(adjusted_sources) - expected_adjusted)}"
+            )
+        destinations = [destination for *_, destination in manifest_rows]
+        if len(destinations) != len(set(destinations)):
+            raise ValueError("Duplicate symbolic output path in state summaries")
 
         summary_rows = []
         for source, variant, entry, input_csv, output_csv in manifest_rows:

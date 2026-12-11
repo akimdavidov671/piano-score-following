@@ -17,15 +17,14 @@ import extract_score_notes as extract
 SCRIPT_DIR = Path(__file__).resolve().parent
 MOZART_FILENAME = "mozart_piano_concerto_17_453_1_(nc)fisher.mid"
 SONATA_FILES = (
-    "sonata_24_1_(c)iscenko.mid",
-    "sonata_24_2_(c)iscenko.mid",
-    "sonata_24_3_(c)iscenko.mid",
+    "haydn_hob_xvi_24_mv1.mid",
+    "haydn_hob_xvi_24_mv23.mid",
 )
 SOURCES = (MOZART_FILENAME, *SONATA_FILES)
 SONATA_TPQ = 96
 SONATA_GRID_TICKS = 24  # Sixteenth note (96/4); observed onsets mostly lie here
 SONATA_MAX_EXTENSION_TICKS = 8  # 1/48 of a whole note, < 1/32 note
-SONATA_VARIANT = "sonata_gap8_v1"
+SONATA_VARIANT = "haydn_gap8_grid24_test"  # Preserve integrated alignment identifiers.
 MOZART_VARIANT = "mozart_plus4"
 DEFAULT_SCORE_DIR = SCRIPT_DIR.parent / "score"
 DEFAULT_NOTES_DIR = SCRIPT_DIR / "score-notes"
@@ -205,7 +204,7 @@ def _restore_track(midi, track_idx, events):
 def adjust_sonata_midi(input_path: Path):
     """Make one conservative timing variant using actual note-onset boundaries.
 
-    Only raw tracks 1, 2, 3 (the selected P1, P2, P3) are considered. A note
+    All note-bearing tracks are considered, since all parts were selected. A note
     qualifies if its onset is on the 24-tick rhythmic grid and its offset is
     1..8 ticks before the earliest later *observed* selected-track note onset
     (also on that grid). We never choose an unobserved quantization target.
@@ -217,8 +216,27 @@ def adjust_sonata_midi(input_path: Path):
     if midi.ticks_per_beat != SONATA_TPQ:
         raise ValueError(f"Sonata correction expects {SONATA_TPQ} ticks/quarter; "
                          f"found {midi.ticks_per_beat} in {input_path.name}")
-    track_ids = (1, 2, 3)
+    track_ids = tuple(i for i, t in enumerate(midi.tracks)
+                      if any(_is_note_on(m) or _is_note_off(m) for m in t))
+    if not track_ids:
+        raise ValueError("No note-bearing tracks")
     track_events, pairs, unmatched_on, unmatched_off = _events_and_pairs(midi, track_ids)
+    if unmatched_on:
+        raise ValueError(f"{input_path.name}: {unmatched_on} unmatched note-on events; correction aborted")
+
+    def unpaired_off_signature(events_by_track, matched_pairs):
+        paired_ids = {id(stop) for _, stop, _ in matched_pairs}
+        return Counter((event["track"], event["tick"],
+                        event["msg"].channel, event["msg"].note,
+                        event["msg"].type, event["msg"].velocity)
+                       for events in events_by_track.values() for event in events
+                       if _is_note_off(event["msg"]) and id(event) not in paired_ids)
+
+    original_unpaired = unpaired_off_signature(track_events, pairs)
+    if unmatched_off:
+        print(f"WARNING: {input_path.name}: {unmatched_off} unmatched note-off events; preserving them unchanged.", flush=True)
+        for signature, count in sorted(original_unpaired.items()):
+            print(f"  track, tick, channel, pitch, type, velocity: {signature}; count={count}", flush=True)
     onsets = sorted({event["tick"] for events in track_events.values()
                      for event in events if _is_note_on(event["msg"])})
     # Protect all note-off boundaries (including unpaired events) in selected tracks.
@@ -290,8 +308,19 @@ def adjust_sonata_midi(input_path: Path):
         stats["corrected"] += 1
     if stats["corrected"] != len(audit):
         raise AssertionError("Raw event/audit count mismatch")
+    def pair_signature(matched_pairs):
+        return Counter((start["track"], channel, pitch, start["tick"], stop["tick"])
+                       for start, stop, (channel, pitch) in matched_pairs)
+
+    expected_pairs = pair_signature(pairs)
     for track_id, events in track_events.items():
         _restore_track(midi, track_id, events)
+    rebuilt_events, rebuilt_pairs, rebuilt_on, rebuilt_off = _events_and_pairs(midi, track_ids)
+    if (rebuilt_on != unmatched_on or rebuilt_off != unmatched_off
+            or unpaired_off_signature(rebuilt_events, rebuilt_pairs) != original_unpaired
+            or pair_signature(rebuilt_pairs) != expected_pairs):
+        raise ValueError("Correction altered raw MIDI event pairing or unmatched releases")
+    stats["unmatched_off_preserved"] = rebuilt_off
     return midi, stats, audit
 
 
@@ -414,7 +443,7 @@ def process_one(source_file: str, *, score_dir: Path, notes_dir: Path,
         variant = SONATA_VARIANT
         adjusted_midi, stats, raw_audit = adjust_sonata_midi(source)
         max_ticks = SONATA_MAX_EXTENSION_TICKS
-        expected_parts = [1, 2, 3]
+        expected_parts = [1, 2, 3, 4]
     else:
         raise ValueError(f"Not a supported experimental MIDI file: {source_file}")
 
@@ -525,7 +554,7 @@ def main(argv=None):
                         help="Separate output folder for experimental variants")
     parser.add_argument("--config", type=Path, default=DEFAULT_CONFIG)
     parser.add_argument("--file", choices=SOURCES,
-                        help="Process only this MIDI score (default: all four)")
+                        help="Process only this MIDI score (default: all three)")
     parser.add_argument("--strict", action="store_true",
                         help="Stop immediately if any file fails")
     args = parser.parse_args(argv)
